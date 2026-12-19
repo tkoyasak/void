@@ -6,7 +6,7 @@ definePagesBuildIdChunksTest({
   pluginName: 'voidSolid',
   files: {
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { jsx: 'preserve', jsxImportSource: 'solid-js' },
+      compilerOptions: { jsx: 'preserve', jsxImportSource: '@solidjs/web' },
     }),
     'pages/layout.tsx': `import '../src/client-env';
 export default function Layout(props) { return <main>{props.children}</main>; }`,

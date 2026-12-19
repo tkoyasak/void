@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { USE_NONCE_CSS, definePagesCspContract } from '../../../../test/pages-csp-contract.ts';
 import { islandsPlugin } from '../../src/plugin-islands.ts';
 import { pagesPlugin } from '../../src/plugin-pages.ts';

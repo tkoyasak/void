@@ -986,7 +986,7 @@ function writeSolidSsr(root: string): void {
   const ssrDir = readProjectPaths(root).ssrDir;
   writeIfNotExists(
     join(ssrDir, 'main.ssr.tsx'),
-    `import { renderToString } from "solid-js/web";
+    `import { renderToString } from "@solidjs/web";
 import { defineRender } from "void";
 import App from "./App";
 
@@ -1015,7 +1015,7 @@ export default defineRender(async (c, assetTags) => {
 
   writeIfNotExists(
     join(ssrDir, 'main.client.tsx'),
-    `import { hydrate } from "solid-js/web";
+    `import { hydrate } from "@solidjs/web";
 import App from "./App";
 
 hydrate(() => <App />, document.getElementById("app")!);

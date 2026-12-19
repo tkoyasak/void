@@ -24,22 +24,20 @@ import type { IslandSourceEdit } from 'void/pages-islands-plugin';
 
 const COMPONENT_EXTENSIONS = ['.tsx', '.jsx', '.ts', '.js'];
 
-// Each wrapper scopes its SSR keys independently of its page and layout.
-// Recreate the same provider tree before hydrating that island's root. Every
-// createComponent call opens a hydration context, so the provider stays even
-// when the page has no frontmatter.
+// Each wrapper renders its island under a root whose id is the island's render id, so its keys
+// do not depend on the page and layout around it. Recreate the same provider tree before
+// hydrating that island's root.
 const HYDRATE_ISLAND = `
 async function hydrateIsland(el, mod, props, frontmatter) {
-  const { hydrate } = await import("solid-js/web");
-  const { createComponent, sharedConfig } = await import("solid-js");
+  const { hydrate } = await import("@solidjs/web");
+  const { createComponent } = await import("solid-js");
   const Component = mod.default || mod;
   const { FrontmatterContext } = await import("@void/solid");
-  // Solid 1.x marks the document done on its first delegated event. A later
-  // island is still an SSR root, even after another island was interacted with.
+  // Solid marks the document done on its first delegated event, and hydrate() then renders
+  // from scratch. A later island is still an SSR root, even after another one was used.
   globalThis._$HY.done = false;
-  sharedConfig.done = false;
   hydrate(
-    () => createComponent(FrontmatterContext.Provider, {
+    () => createComponent(FrontmatterContext, {
       value: frontmatter,
       get children() { return createComponent(Component, props); }
     }),
@@ -50,7 +48,7 @@ async function hydrateIsland(el, mod, props, frontmatter) {
 }`;
 /**
  * Prefix for virtual island wrapper modules. Must NOT use the `\0` prefix
- * because `vite-plugin-solid` skips `\0`-prefixed modules in its transform
+ * because `@solidjs/vite-plugin` skips `\0`-prefixed modules in its transform
  * filter. Uses a clean `.tsx` extension (no query params) so rolldown can
  * detect the language.
  */
@@ -202,25 +200,17 @@ export function islandsPlugin(
 
 function generateWrapperComponent(meta: WrapperMeta): string {
   return `import _Cmp from ${JSON.stringify(meta.src)};
-import { createComponent, createUniqueId, sharedConfig, useContext } from "solid-js";
+import { createComponent, createRoot, createUniqueId, useContext } from "solid-js";
 import { FrontmatterContext } from "@void/solid";
 import { serializePageData } from "void/pages-server";
 export default function _IslandWrap(props) {
-  const context = sharedConfig.context;
   const renderId = "void-" + createUniqueId() + "-";
   const frontmatter = useContext(FrontmatterContext);
-  let content;
-  // Keep the page's SSR serializer, suspense state and owner, but allocate
-  // this island's keys from the same root used by the client hydrator.
-  sharedConfig.context = { ...context, id: renderId, count: 0, noHydrate: false };
-  try {
-    content = createComponent(FrontmatterContext.Provider, {
-      value: frontmatter,
-      get children() { return createComponent(_Cmp, props); }
-    });
-  } finally {
-    sharedConfig.context = context;
-  }
+  // A root with the render id allocates this island's keys the way the client hydrator does.
+  const content = createRoot(() => createComponent(FrontmatterContext, {
+    value: frontmatter,
+    get children() { return createComponent(_Cmp, props); }
+  }), { id: renderId });
   return <div data-island="${meta.islandId}" data-props={serializePageData(props)} data-hydrate="${meta.hydrate}" data-solid-render-id={renderId}>{content}</div>;
 }
 `;
@@ -236,7 +226,7 @@ function generateIslandRenderer(
   const needsJSCode = `const __pagesNeedingClientJS = new Set(${JSON.stringify([...pagesNeedingClientJS])});`;
 
   return `
-import { renderToStringAsync, generateHydrationScript } from "solid-js/web";
+import { renderToStream, generateHydrationScript } from "@solidjs/web";
 import { createComponent } from "solid-js";
 import { SharedContext, ErrorsContext, ParamsContext, FrontmatterContext } from "@void/solid";
 import { renderHeadToString, renderHtmlAttrs, renderBodyAttrs } from "void/pages-head";
@@ -260,17 +250,17 @@ export async function renderIslandPage(pageObj, assetTags) {
   );
 
   function ServerApp() {
-    return createComponent(SharedContext.Provider, {
+    return createComponent(SharedContext, {
       value: pageObj.shared || {},
       get children() {
-        return createComponent(ErrorsContext.Provider, {
+        return createComponent(ErrorsContext, {
           value: pageObj.errors || {},
           get children() {
-            return createComponent(ParamsContext.Provider, {
+            return createComponent(ParamsContext, {
               value: pageObj.params || {},
               get children() {
                 // Frontmatter wraps the layouts so they can read the Markdown page's values.
-                return createComponent(FrontmatterContext.Provider, {
+                return createComponent(FrontmatterContext, {
                   value: __frontmatter,
                   get children() {
                     // Build layout chain inside providers so contexts are available.
@@ -292,7 +282,7 @@ export async function renderIslandPage(pageObj, assetTags) {
     });
   }
 
-  const html = await renderToStringAsync(() => createComponent(ServerApp, {}), { nonce: assetTags.nonce });
+  const html = await renderToStream(() => createComponent(ServerApp, {}), { nonce: assetTags.nonce, manifest: {} });
 
   // Islands hydrate as separate roots. Send the page frontmatter so their
   // useFrontmatter() returns the same value in the browser.

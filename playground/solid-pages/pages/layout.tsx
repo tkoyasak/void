@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web';
 import { Link, useShared } from '@void/solid';
-import type { JSX } from 'solid-js';
 
 export default function Layout(props: { children: JSX.Element }) {
   const shared = useShared();

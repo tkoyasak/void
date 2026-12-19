@@ -9,21 +9,14 @@ export default defineConfig({
       'src/runtime/context.ts',
       'src/runtime/lazy-render.ts',
       'src/runtime/pages-client.ts',
+      'src/runtime/pages-app.ts',
     ],
     format: 'esm',
     dts: true,
     clean: true,
     deps: {
       resolveDepSubpath: true,
-      neverBundle: [
-        'solid-js',
-        'solid-js/web',
-        'solid-js/store',
-        'vite',
-        'void',
-        'void/*',
-        'vite-plugin-solid',
-      ],
+      neverBundle: ['solid-js', '@solidjs/web', '@solidjs/vite-plugin', 'vite', 'void', 'void/*'],
     },
   },
 });

@@ -1,7 +1,5 @@
-import { batch, createComputed, createMemo, createSignal, on, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, createStore, reconcile, untrack } from 'solid-js';
 import type { Accessor } from 'solid-js';
-import { createStore, reconcile } from 'solid-js/store';
-import { isServer } from 'solid-js/web';
 import { cloneFormValue, createFormController, formHasChanges } from 'void/pages-client';
 import type { FormController, FormSnapshot } from 'void/pages-client';
 
@@ -22,22 +20,35 @@ export function useFormController(
   defaults: Record<string, unknown>,
   pageErrors?: Record<string, string> | Accessor<Record<string, string>> | null,
 ): FormBinding {
+  const readPageErrors = typeof pageErrors === 'function' ? pageErrors : () => pageErrors ?? null;
   const [data, setDataStore] = createStore(cloneFormValue(defaults));
+  // The controller reads the data right after writing it, but a store read returns the old
+  // value until Solid flushes. It reads this copy, which every write updates at once.
+  const written = cloneFormValue(defaults);
+  function writeField(field: string, value: unknown) {
+    written[field] = value;
+    setDataStore((draft) => {
+      draft[field] = value;
+    });
+  }
   const controller = createFormController({
     defaults,
-    batch,
-    // Untracked: later errors reach the controller through syncPageErrors below. A tracked read
+    // Untracked: later errors reach the controller through the effect below. A tracked read
     // would rebuild the form in whichever computation called useForm.
-    pageErrors: typeof pageErrors === 'function' ? untrack(pageErrors) : pageErrors,
+    pageErrors: untrack(readPageErrors),
     data: {
-      read: () => data,
+      read: () => written,
       write(values, replace) {
         if (replace) {
-          setDataStore(reconcile(values));
+          for (const field of Object.keys(written)) {
+            delete written[field];
+          }
+          Object.assign(written, values);
+          setDataStore(reconcile(cloneFormValue(values)));
           return;
         }
         for (const [field, value] of Object.entries(values)) {
-          setDataStore(field, value);
+          writeField(field, value);
         }
       },
     },
@@ -55,15 +66,13 @@ export function useFormController(
   const [formDefaults, setFormDefaults] = createSignal(initial.defaults);
   controller.subscribe(() => {
     const next = controller.getSnapshot();
-    batch(() => {
-      setErrors(next.errors);
-      setError(() => next.error);
-      setPending(next.pending);
-      setWasSuccessful(next.wasSuccessful);
-      setRecentlySuccessful(next.recentlySuccessful);
-      setResult(() => next.result);
-      setFormDefaults(next.defaults);
-    });
+    setErrors(next.errors);
+    setError(() => next.error);
+    setPending(next.pending);
+    setWasSuccessful(next.wasSuccessful);
+    setRecentlySuccessful(next.recentlySuccessful);
+    setResult(() => next.result);
+    setFormDefaults(next.defaults);
   });
   const state = {
     errors,
@@ -74,23 +83,21 @@ export function useFormController(
     result,
     defaults: formDefaults,
   };
-  if (typeof pageErrors === 'function') {
-    createComputed(on(pageErrors, (errors) => controller.syncPageErrors(errors), { defer: true }));
-  }
+  // Created even for errors that never change, as on the server: each effect takes a hydration
+  // key, so skipping it on one side shifts the keys of everything rendered after it.
+  createEffect(readPageErrors, (errors) => controller.syncPageErrors(errors), { defer: true });
 
   const hasChanges = () => formHasChanges(data, formDefaults());
   return {
     controller,
     data,
     state,
-    hasChanges: isServer ? hasChanges : createMemo(hasChanges),
+    hasChanges: createMemo(hasChanges),
     setData(field, value) {
-      // The store merges an object into the one it holds; the controller compares what it kept.
-      // Effects wait for the batch, so a validator's error for the new value outlives the edit.
-      batch(() => {
-        setDataStore(field, value);
-        controller.dataChanged();
-      });
+      writeField(field, value);
+      // Effects run at the next flush, after this, so a validator's error for the new value
+      // outlives the edit.
+      controller.dataChanged();
     },
   };
 }

@@ -138,12 +138,13 @@ export const SCAFFOLD_FRAMEWORKS: Record<ScaffoldFramework, ScaffoldFrameworkCon
     adapterPlugin: '@void/solid/plugin',
     pageExtension: 'tsx',
     dependencies: {
-      'solid-js': '^1.9.11',
+      '@solidjs/web': '^2.0.5',
+      'solid-js': '^2.0.5',
     },
     devDependencies: {},
     tsconfigCompilerOptions: {
       jsx: 'preserve',
-      jsxImportSource: 'solid-js',
+      jsxImportSource: '@solidjs/web',
     },
   },
 };

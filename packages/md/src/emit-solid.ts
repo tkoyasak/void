@@ -54,11 +54,11 @@ export const headings = __headings;
 
 export default function MarkdownPage() {
   return (
-    <FrontmatterContext.Provider value={__frontmatter}>
+    <FrontmatterContext value={__frontmatter}>
       <>
         ${bodyLines.join('\n        ')}
       </>
-    </FrontmatterContext.Provider>
+    </FrontmatterContext>
   );
 }
 `;

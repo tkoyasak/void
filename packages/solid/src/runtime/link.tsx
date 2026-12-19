@@ -1,5 +1,6 @@
-import { createMemo, onCleanup, onMount, splitProps, useContext } from 'solid-js';
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, omit, onCleanup, onSettled, useContext } from 'solid-js';
+import type { Accessor } from 'solid-js';
 import {
   handleLinkClick,
   getLinkStatus,
@@ -22,14 +23,16 @@ export type LinkProps = CommonProps &
   Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, keyof CommonProps> &
   Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, keyof CommonProps>;
 
-function mergeStyle(style: JSX.CSSProperties | string | undefined): JSX.CSSProperties | string {
+function mergeStyle(
+  style: JSX.CSSProperties | string | false | undefined,
+): JSX.CSSProperties | string {
   if (typeof style === 'string') {
     return `touch-action: manipulation; ${style}`;
   }
   return {
-    touchAction: 'manipulation',
-    ...style,
-  } as JSX.CSSProperties;
+    'touch-action': 'manipulation',
+    ...(style || {}),
+  };
 }
 
 function callHandler(handler: unknown, event: Event): void {
@@ -57,13 +60,14 @@ export function useLinkStatus(
         typeof href === 'function' ? href() : href,
         typeof options === 'function' ? options() : options,
       ),
-    undefined,
     { equals: linkStatusEquals },
   );
 }
 
 export function Link(props: LinkProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'href',
     'method',
     'data',
@@ -84,7 +88,7 @@ export function Link(props: LinkProps): JSX.Element {
     'onFocus',
     'onMouseDown',
     'onTouchStart',
-  ]);
+  );
   const router = useContext(RouterContext);
   const navigation = useContext(NavigationContext);
 
@@ -95,7 +99,6 @@ export function Link(props: LinkProps): JSX.Element {
   const resolvedStyle = createMemo(() => mergeStyle(local.style));
   const status = createMemo(
     () => getResolvedLinkStatus(router, navigation?.(), link(), local.activeMatch),
-    undefined,
     { equals: linkStatusEquals },
   );
   const attributes = createMemo(() => linkStatusAttributes(status()));
@@ -163,7 +166,7 @@ export function Link(props: LinkProps): JSX.Element {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     if (strategies().includes('mount')) {
       doPrefetch();
     }

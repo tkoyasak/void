@@ -542,8 +542,7 @@ export default function FormContractErrors(props: { renderedAt?: string }) {
   const router = useRouter();
   const form = useForm('/form-contract/errors', { title: '', note: '' }, { throwOnError: false });
   const other = useForm('/form-contract/errors', { title: '', note: '' });
-  createEffect(() => {
-    void form.wasSuccessful;
+  createEffect(() => form.wasSuccessful, () => {
     document.body.dataset.flagRuns = String(Number(document.body.dataset.flagRuns ?? 0) + 1);
   });
   return (
@@ -571,11 +570,11 @@ import { useForm } from '@void/solid';
 
 export default function FormContractFields() {
   const checked = useForm('/form-contract/errors', { title: '', note: '' });
-  createEffect(() => {
-    if (!checked.data.title) checked.setError('title', 'Required');
+  createEffect(() => checked.data.title, (title) => {
+    if (!title) checked.setError('title', 'Required');
   });
-  createEffect(() => {
-    if (!checked.data.note) checked.setError('note', 'Required');
+  createEffect(() => checked.data.note, (note) => {
+    if (!note) checked.setError('note', 'Required');
   });
   return (
     <div>

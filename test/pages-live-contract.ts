@@ -204,7 +204,7 @@ import LiveTitle from './_LiveTitle.vue';
 `,
   },
   solid: {
-    'pages/live-status.tsx': `import { createEffect, createSignal, onCleanup } from 'solid-js';
+    'pages/live-status.tsx': `import { createEffect, createSignal } from 'solid-js';
 import type { LiveSubscriptionStatus } from 'void/live/client';
 import { liveStream, logStatus } from '../src/live-client.ts';
 
@@ -212,18 +212,18 @@ function LiveTitle(props: { topic: string }) {
   const [title, setTitle] = createSignal('Waiting');
   const [status, setStatus] = createSignal<LiveSubscriptionStatus>({ state: 'connecting' });
 
-  createEffect(() => {
+  createEffect(() => props.topic, (topic) => {
     const controller = new AbortController();
     liveStream()
       .subscribe<{ title: string }>({
-        id: props.topic,
-        topic: props.topic,
+        id: topic,
+        topic,
         signal: controller.signal,
         onEvent: (event) => setTitle(event.data.title),
-        onStatus: logStatus(props.topic, setStatus),
+        onStatus: logStatus(topic, setStatus),
       })
       .catch(() => {});
-    onCleanup(() => controller.abort());
+    return () => controller.abort();
   });
   const code = () => {
     const current = status();

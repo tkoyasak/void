@@ -9,12 +9,12 @@
   "dependencies": {
     "@tanstack/solid-router": "catalog:",
     "@tanstack/solid-start": "catalog:",
-    "solid-js": "catalog:"
+    "solid-js": "catalog:solid1"
   },
   "devDependencies": {
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-solid": "catalog:",
+    "vite-plugin-solid": "catalog:solid1",
     "vite-plus": "catalog:",
     "void": "workspace:*"
   }

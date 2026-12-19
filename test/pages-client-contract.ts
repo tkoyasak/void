@@ -2060,11 +2060,13 @@ const shown = ref(true);
   solid: {
     'next.tsx': `export default function Page() { return <h1>Next</h1>; }
 `,
-    'index.tsx': `import { createSignal, onMount, Show } from 'solid-js';
+    'index.tsx': `import { createSignal, onSettled, Show } from 'solid-js';
 import { Link, useHead } from '@void/solid';
 function Profile() {
   const [name, setName] = createSignal<string | null>(null);
-  onMount(() => setName('Ada Lovelace'));
+  onSettled(() => {
+    setName('Ada Lovelace');
+  });
   useHead(() => ({
     title: window.localStorage.getItem('profile-title') ?? (name() ? '~ada · ' + name() : '~ada'),
     link: [{ rel: 'icon', href: '/avatars/ada.png' }],
@@ -2156,7 +2158,7 @@ ${HEAD_PREFIX_LINKS}
   },
   solid: {
     'layout.tsx': `import { createSignal } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Link, useHead } from '@void/solid';
 export default function Layout(props: { children: JSX.Element }) {
   const [unread, setUnread] = createSignal(0);

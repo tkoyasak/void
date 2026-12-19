@@ -15,7 +15,7 @@
     "declaration": true,
     "isolatedDeclarations": true,
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
     "allowImportingTsExtensions": true
   },
   "include": ["src", "test"]

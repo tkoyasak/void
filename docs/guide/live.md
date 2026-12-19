@@ -243,7 +243,7 @@ export function usePostTitle(postId: string, initial: string) {
 
 ```tsx [Solid]
 // pages/posts/PostTitle.tsx
-import { createEffect, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
 import type { LiveSubscriptionStatus } from 'void/live/client';
 import { liveStream } from '../../src/live-client';
 import { fetchTitle } from '../../src/posts-client';
@@ -253,23 +253,25 @@ export function PostTitle(props: { postId: string; initial: string }) {
   const [title, setTitle] = createSignal(props.initial);
   const [status, setStatus] = createSignal<LiveSubscriptionStatus>({ state: 'connecting' });
 
-  createEffect(() => {
-    const postId = props.postId;
-    const controller = new AbortController();
-    liveStream()
-      .subscribe<{ title: string }>({
-        id: `post-title:${postId}`,
-        topic: `post:${postId}`,
-        signal: controller.signal,
-        onEvent: (event) => setTitle(event.data.title),
-        onStatus: (next) => {
-          setStatus(next);
-          if (next.state === 'live' && next.missed) void fetchTitle(postId).then(setTitle);
-        },
-      })
-      .catch(() => {});
-    onCleanup(() => controller.abort());
-  });
+  createEffect(
+    () => props.postId,
+    (postId) => {
+      const controller = new AbortController();
+      liveStream()
+        .subscribe<{ title: string }>({
+          id: `post-title:${postId}`,
+          topic: `post:${postId}`,
+          signal: controller.signal,
+          onEvent: (event) => setTitle(event.data.title),
+          onStatus: (next) => {
+            setStatus(next);
+            if (next.state === 'live' && next.missed) void fetchTitle(postId).then(setTitle);
+          },
+        })
+        .catch(() => {});
+      return () => controller.abort();
+    },
+  );
 
   return (
     <h1>

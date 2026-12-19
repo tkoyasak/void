@@ -6,7 +6,7 @@ definePagesRootLayoutEntryTest({
   pluginName: 'voidSolid',
   files: {
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { jsx: 'preserve', jsxImportSource: 'solid-js' },
+      compilerOptions: { jsx: 'preserve', jsxImportSource: '@solidjs/web' },
     }),
     'pages/layout.tsx': `import './layout.css';
 export default function Layout(props) { return <main class="root-layout">{props.children}</main>; }`,

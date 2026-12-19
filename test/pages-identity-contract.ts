@@ -104,14 +104,14 @@ onMounted(() => { document.body.dataset.mountedTab = router.query.get('tab') ?? 
 `;
     case 'solid':
       return `import { Link, usePageQuery, useParams, useRouter } from '@void/solid';
-import { onMount } from 'solid-js';
+import { onSettled } from 'solid-js';
 import type { Props } from './index.server.ts';
 
 export default function IdentityPage(props: Props) {
   const params = useParams();
   const router = useRouter();
   const query = usePageQuery();
-  onMount(() => { document.body.dataset.mountedTab = router.query.get('tab') ?? ''; });
+  onSettled(() => { document.body.dataset.mountedTab = router.query.get('tab') ?? ''; });
   return (
     <main id="identity-page">
       <p id="identity-params">{params.id}</p>
