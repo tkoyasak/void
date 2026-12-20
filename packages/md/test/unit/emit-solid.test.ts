@@ -5,7 +5,7 @@ import { makeResult } from '../compile-result-fixture.ts';
 describe('emitSolidComponent', () => {
   it('emits valid Solid component code', () => {
     const code = emitSolidComponent(makeResult(), []);
-    expect(code).toContain('FrontmatterContext.Provider');
+    expect(code).toContain('<FrontmatterContext value={__frontmatter}>');
     expect(code).toContain('innerHTML');
     expect(code).toContain('export const frontmatter = __frontmatter');
     expect(code).toContain('export const headings = __headings');

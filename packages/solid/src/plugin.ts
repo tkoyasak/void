@@ -1,5 +1,5 @@
+import solid from '@solidjs/vite-plugin';
 import type { Plugin } from 'vite';
-import solid from 'vite-plugin-solid';
 import { createLazyRenderPlugin, resolvePagesDir } from 'void/pages';
 import { islandsPlugin } from './plugin-islands.ts';
 import { pagesPlugin } from './plugin-pages.ts';
@@ -18,7 +18,7 @@ export type VoidSolidOptions = Readonly<{
 // The runtime entry exports raw `.tsx` source. Without these hints, Vite's SSR
 // dep optimizer prebundles the package with esbuild's default `automatic` JSX
 // transform, emitting `import { jsx } from "react/jsx-runtime"` — which then
-// fails to resolve in a Solid project. Letting `vite-plugin-solid` see the
+// fails to resolve in a Solid project. Letting `@solidjs/vite-plugin` see the
 // source directly keeps JSX compilation correct. It also keeps one copy of the
 // Solid context objects shared by the virtual page modules and user components.
 function excludeRuntimeFromOptimizeDeps() {
@@ -48,7 +48,13 @@ export function voidSolid(options?: VoidSolidOptions): Array<Plugin> {
   const pagesDir = resolvePagesDir(root);
   return [
     configPlugin(),
-    solid({ ssr: true, ...options?.solid }),
+    // Hydratable output on both sides, without `ssr: true`: that mode emits every dynamic import
+    // as a chunk of its own and builds the client first, which takes the client chunk groups and
+    // lazy CSS away from Void's pages build.
+    ...solid({
+      ...options?.solid,
+      solid: { hydratable: true, ...options?.solid?.solid },
+    }),
     // Spread so adapter options the pages plugin owns reach it without per-option glue.
     pagesPlugin(pagesDir, { ...options, root }),
     ...islandsPlugin(pagesDir, { root }),

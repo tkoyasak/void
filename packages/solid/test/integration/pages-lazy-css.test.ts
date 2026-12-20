@@ -9,8 +9,8 @@ definePagesLazyCssContract({
   return <main>index</main>;
 }
 `,
-    // renderToStringAsync waits for lazy components inside a Suspense boundary.
-    'pages/lazy.tsx': `import { lazy, Suspense } from 'solid-js';
+    // renderToStream waits for lazy components inside a Loading boundary.
+    'pages/lazy.tsx': `import { lazy, Loading } from 'solid-js';
 
 const components = {
   lazy: lazy(() => import('../src/Lazy.tsx').then(({ Lazy }) => ({ default: Lazy }))),
@@ -21,27 +21,29 @@ export default function LazyPage() {
   const Lazy = components.lazy;
   return (
     <main>
-      <Suspense>
+      <Loading>
         <Lazy />
-      </Suspense>
+      </Loading>
     </main>
   );
 }
 `,
-    'src/Lazy.tsx': `import { createSignal, lazy, onMount, Suspense } from 'solid-js';
+    'src/Lazy.tsx': `import { createSignal, lazy, Loading, onSettled } from 'solid-js';
 import './lazy.css';
 
 const Nested = lazy(() => import('./Nested.tsx'));
 
 export function Lazy() {
   const [hydrated, setHydrated] = createSignal(false);
-  onMount(() => setHydrated(true));
+  onSettled(() => {
+    setHydrated(true);
+  });
   return (
     <section class="lazy-marker" data-hydrated={hydrated() ? '' : undefined}>
       <p>lazy content</p>
-      <Suspense>
+      <Loading>
         <Nested />
-      </Suspense>
+      </Loading>
     </section>
   );
 }

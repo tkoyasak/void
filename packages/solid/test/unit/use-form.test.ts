@@ -1,4 +1,4 @@
-import { createComponent, createRoot } from 'solid-js';
+import { children, createComponent, createEffect, createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { VoidRouter } from 'void/pages-client';
 import { RouterContext } from '../../src/runtime/context.ts';
@@ -29,15 +29,21 @@ function renderForm(url: string, params: Record<string, string>) {
   } as unknown as VoidRouter;
   let form!: ReturnType<typeof useForm>;
   // Rendering stays possible whatever the param holds; only a submit resolves it.
-  createRoot(() =>
-    createComponent(RouterContext.Provider, {
-      value: router,
-      get children() {
-        form = useForm(url, {}, { params });
-        return null;
-      },
-    }),
-  );
+  createRoot(() => {
+    // Observe the children the way a render does, so the provider runs them and effects fire.
+    createEffect(
+      children(() =>
+        createComponent(RouterContext, {
+          value: router,
+          get children() {
+            form = useForm(url, {}, { params });
+            return null;
+          },
+        }),
+      ),
+      () => {},
+    );
+  });
   return { form, visits };
 }
 
@@ -66,13 +72,15 @@ describe('useForm action results', () => {
     } as unknown as VoidRouter;
     let form!: ReturnType<typeof useForm>;
     createRoot(() =>
-      createComponent(RouterContext.Provider, {
-        value: router,
-        get children() {
-          form = useForm('/notes?create', {}, { params: {} });
-          return null;
-        },
-      }),
+      children(() =>
+        createComponent(RouterContext, {
+          value: router,
+          get children() {
+            form = useForm('/notes?create', {}, { params: {} });
+            return null;
+          },
+        }),
+      )(),
     );
 
     await form.post();

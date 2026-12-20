@@ -1349,10 +1349,10 @@ describe('gen ssr', () => {
     await runGenCommand(TMP, { subcommand: 'ssr', framework: 'solid' });
 
     const ssr = await read('src/main.ssr.tsx');
-    expect(ssr).toContain('import { renderToString } from "solid-js/web"');
+    expect(ssr).toContain('import { renderToString } from "@solidjs/web"');
 
     const client = await read('src/main.client.tsx');
-    expect(client).toContain('import { hydrate } from "solid-js/web"');
+    expect(client).toContain('import { hydrate } from "@solidjs/web"');
 
     const app = await read('src/App.tsx');
     expect(app).toContain('import { createSignal } from "solid-js"');

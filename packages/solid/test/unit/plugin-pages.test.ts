@@ -24,7 +24,7 @@ it('names the Solid entries for the client and the Worker in dev', async () => {
       {},
       { command: 'serve' },
     );
-    const entries = ['solid-js', 'solid-js/web', 'solid-js/store'];
+    const entries = ['solid-js', '@solidjs/web'];
 
     expect(config).toMatchObject({
       optimizeDeps: { include: entries },

@@ -1,5 +1,5 @@
 import { Link, useLinkStatus, useRouter } from '@void/solid';
-import { ErrorBoundary, createSignal } from 'solid-js';
+import { Errored, createSignal } from 'solid-js';
 import type { Props } from './link-behavior.server.ts';
 
 type LinkBehaviorWindow = Window & {
@@ -109,7 +109,7 @@ export default function LinkBehaviorPage(props: Props) {
         </Link>
       </p>
 
-      <p aria-busy={postStatus().pending}>
+      <p aria-busy={postStatus().pending ? 'true' : 'false'}>
         <Link href="/link-behavior" method="post" data-testid="post-link">
           {({ pending }) => (pending ? 'Submitting…' : 'Post to this page')}
         </Link>
@@ -149,10 +149,10 @@ export default function LinkBehaviorPage(props: Props) {
         </Link>
       </p>
 
-      <ErrorBoundary
-        fallback={(error) => (
+      <Errored
+        fallback={(readError) => (
           <p data-testid="reactive-prefetch-error">
-            {error instanceof Error ? error.message : String(error)}
+            {readError() instanceof Error ? (readError() as Error).message : String(readError())}
           </p>
         )}
       >
@@ -173,12 +173,12 @@ export default function LinkBehaviorPage(props: Props) {
             Reactive prefetch link
           </Link>
         </p>
-      </ErrorBoundary>
+      </Errored>
 
-      <ErrorBoundary
-        fallback={(error) => (
+      <Errored
+        fallback={(readError) => (
           <p data-testid="reactive-reload-error">
-            {error instanceof Error ? error.message : String(error)}
+            {readError() instanceof Error ? (readError() as Error).message : String(readError())}
           </p>
         )}
       >
@@ -199,7 +199,7 @@ export default function LinkBehaviorPage(props: Props) {
             Reactive reload link
           </Link>
         </p>
-      </ErrorBoundary>
+      </Errored>
     </div>
   );
 }

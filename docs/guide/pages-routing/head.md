@@ -351,8 +351,8 @@ useHead(() => ({ titleTemplate: unread.value > 0 ? `(${unread.value}) %s` : unde
 
 ```tsx [Solid]
 // pages/layout.tsx
+import type { JSX } from '@solidjs/web';
 import { useHead } from '@void/solid';
-import type { JSX } from 'solid-js';
 
 export default function Layout(props: { children: JSX.Element }) {
   const unread = useUnreadCount(); // an accessor for a number from your client-side state

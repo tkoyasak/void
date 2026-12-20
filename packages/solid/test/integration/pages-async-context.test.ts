@@ -17,12 +17,12 @@ export default function LocalePage(props: Props) {
   );
 }
 `,
-    // renderToStringAsync waits for the resource, then renders the boundary's content.
-    'pages/suspended.tsx': `import { createResource, Suspense } from 'solid-js';
+    // renderToStream waits for the async memo, then renders the boundary's content.
+    'pages/suspended.tsx': `import { createMemo, Loading } from 'solid-js';
 import { scope, tick } from '../src/locale.ts';
 
 function Suspended() {
-  const [ready] = createResource(async () => {
+  const ready = createMemo(async () => {
     await tick(50);
     return true;
   });
@@ -33,9 +33,9 @@ export default function SuspendedPage() {
   return (
     <main>
       <p>{'shell=' + scope()}</p>
-      <Suspense fallback={<p>waiting</p>}>
+      <Loading fallback={<p>waiting</p>}>
         <Suspended />
-      </Suspense>
+      </Loading>
     </main>
   );
 }

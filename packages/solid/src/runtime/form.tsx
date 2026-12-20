@@ -1,5 +1,5 @@
-import { createEffect, createSignal, onCleanup, splitProps } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, omit } from 'solid-js';
 import {
   formErrorMessage,
   formRetryMessage,
@@ -17,16 +17,18 @@ export type FormProps = Omit<
   renderError?: ((error: VoidActionError) => JSX.Element) | undefined;
 };
 export function Form(props: FormProps): JSX.Element {
-  const [local, rest] = splitProps(props, ['form', 'method', 'renderError', 'children']);
+  const local = props;
+  const rest = omit(props, 'form', 'method', 'renderError', 'children');
   const [now, setNow] = createSignal(Date.now());
-  createEffect(() => {
-    const cancel = scheduleFormRetry(local.form.error, () => setNow(Date.now()));
-    onCleanup(cancel);
-  });
+  createEffect(
+    () => local.form.error,
+    (error) => scheduleFormRetry(error, () => setNow(Date.now())),
+    { ssrSource: 'client' },
+  );
   return (
     <form
       {...rest}
-      aria-busy={local.form.pending}
+      aria-busy={local.form.pending ? 'true' : 'false'}
       onSubmit={async (event) => {
         event.preventDefault();
         if (!formSubmissionBlocked(local.form, now())) {

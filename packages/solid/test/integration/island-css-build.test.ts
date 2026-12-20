@@ -7,7 +7,7 @@ defineIslandCssBuildTest({
   pluginName: 'voidSolid',
   files: {
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { jsx: 'preserve', jsxImportSource: 'solid-js' },
+      compilerOptions: { jsx: 'preserve', jsxImportSource: '@solidjs/web' },
     }),
     'src/shell.css': '.shell { outline-offset: 7px; }',
     'src/card.module.css': '.card { text-indent: 9px; }',

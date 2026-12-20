@@ -476,7 +476,9 @@ export default defineConfig({
 });
 ```
 
-`VoidSolidOptions` accepts the [shared plugin options](#shared-plugin-options) and `solid` for the included `vite-plugin-solid` plugin.
+`VoidSolidOptions` accepts the [shared plugin options](#shared-plugin-options) and `solid` for the included `@solidjs/vite-plugin` plugin. The adapter supports Solid 2: install `solid-js` and `@solidjs/web` 2.x, and set `jsxImportSource` to `@solidjs/web`.
+
+Void compiles your components as hydratable on both the server and the client, and builds the client itself, so it leaves the plugin's `ssr` mode off. A `lazy()` component that renders on the server doesn't hydrate in place yet: the browser renders it again.
 
 ### Solid Runtime {#solid-runtime}
 

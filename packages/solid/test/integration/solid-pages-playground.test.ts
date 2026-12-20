@@ -86,16 +86,22 @@ export default function FormResultPage() {
   const current = createMemo(() => useForm('/form-result?report', { reason: 'spam' }));
   const form = current();
 
-  createEffect(() => {
-    window.__dirtyStates = [...(window.__dirtyStates ?? []), form.hasChanges];
-  });
+  createEffect(
+    () => form.hasChanges,
+    (hasChanges) => {
+      window.__dirtyStates = [...(window.__dirtyStates ?? []), hasChanges];
+    },
+  );
 
   // Whatever a reader of the success flag sees is what the router published for this submit.
-  createEffect(() => {
-    if (form.wasSuccessful) {
-      window.__formResultReads = [...(window.__formResultReads ?? []), form.result];
-    }
-  });
+  createEffect(
+    () => [form.wasSuccessful, form.result] as const,
+    ([wasSuccessful, result]) => {
+      if (wasSuccessful) {
+        window.__formResultReads = [...(window.__formResultReads ?? []), result];
+      }
+    },
+  );
 
   return (
     <Form form={form}>

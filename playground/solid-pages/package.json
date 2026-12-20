@@ -9,6 +9,7 @@
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
+    "@solidjs/web": "catalog:",
     "hono": "catalog:",
     "solid-js": "catalog:",
     "valibot": "^1.5.0"

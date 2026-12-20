@@ -14,19 +14,22 @@ export function useHead(head: ClientHead | Accessor<ClientHead>): void {
   let entry: ClientHeadEntry | null = null;
   // Compare contents, so a new object with the same values does not touch the head.
   let previous: string | undefined;
-  createEffect(() => {
-    const key = JSON.stringify(typeof head === 'function' ? head() : head);
-    if (key === previous) {
-      return;
-    }
-    previous = key;
-    const next = JSON.parse(key) as ClientHead;
-    if (entry) {
-      entry.update(next);
-    } else {
-      entry = addClientHead(next, order);
-    }
-  });
+  createEffect(
+    () => JSON.stringify(typeof head === 'function' ? head() : head),
+    (key) => {
+      if (key === previous) {
+        return;
+      }
+      previous = key;
+      const next = JSON.parse(key) as ClientHead;
+      if (entry) {
+        entry.update(next);
+      } else {
+        entry = addClientHead(next, order);
+      }
+    },
+    { ssrSource: 'client' },
+  );
   onCleanup(() => {
     entry?.dispose();
     entry = null;

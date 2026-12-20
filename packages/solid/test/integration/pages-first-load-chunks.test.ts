@@ -6,7 +6,7 @@ definePagesFirstLoadChunksTest({
   pluginName: 'voidSolid',
   files: {
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { jsx: 'preserve', jsxImportSource: 'solid-js' },
+      compilerOptions: { jsx: 'preserve', jsxImportSource: '@solidjs/web' },
     }),
     'src/Counter.tsx': `import './counter-state';
 import { createSignal } from 'solid-js';

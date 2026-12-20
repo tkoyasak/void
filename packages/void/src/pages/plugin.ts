@@ -421,30 +421,38 @@ export function createPagesPlugin(pagesDir: string, options: CreatePagesPluginOp
     name: options.name,
 
     // Adds the root layout as a second entry of the client build that the Pages client entry
-    // already is in, so what the layout imports counts as loaded up front.
-    async options(rolldownOptions) {
-      const { input } = rolldownOptions;
-      if (
-        isDev ||
-        this.environment?.config.consumer !== 'client' ||
-        typeof input !== 'object' ||
-        Array.isArray(input) ||
-        input['pages-client'] !== CLIENT_ENTRY_ID ||
-        // The app's own input of that name stays. The layout then loads as on main, lazily.
-        ROOT_LAYOUT_INPUT in input ||
-        !splitsClientOutput(this.environment.config.build.rolldownOptions.output)
-      ) {
-        return;
-      }
-      if (!pageScan) {
-        await runRescan();
-      }
-      const layout = pageScan && clientEntryRootLayout(pageScan);
-      if (layout) {
-        const layoutEntry = `${normalizedPagesDir}/${layout.filePath}`;
-        pagesClientEntries.add(layoutEntry);
-        return { ...rolldownOptions, input: { ...input, [ROOT_LAYOUT_INPUT]: layoutEntry } };
-      }
+    // already is in, so what the layout imports counts as loaded up front. Plugins that read the
+    // client's configured inputs, such as @solidjs/vite-plugin's manifest, never see inputs added
+    // later in Rolldown's `options` hook.
+    configEnvironment: {
+      order: 'post',
+      async handler(name, config) {
+        if (isDev || name !== 'client') {
+          return;
+        }
+        const build = config.build ?? {};
+        const key = build.rolldownOptions?.input ? 'rolldownOptions' : 'rollupOptions';
+        const input = build[key]?.input;
+        if (
+          typeof input !== 'object' ||
+          Array.isArray(input) ||
+          input['pages-client'] !== CLIENT_ENTRY_ID ||
+          // The app's own input of that name stays. The layout then loads as on main, lazily.
+          ROOT_LAYOUT_INPUT in input ||
+          !splitsClientOutput(build.rolldownOptions?.output ?? build.rollupOptions?.output)
+        ) {
+          return;
+        }
+        if (!pageScan) {
+          await runRescan();
+        }
+        const layout = pageScan && clientEntryRootLayout(pageScan);
+        if (layout) {
+          const layoutEntry = `${normalizedPagesDir}/${layout.filePath}`;
+          pagesClientEntries.add(layoutEntry);
+          return { build: { [key]: { input: { [ROOT_LAYOUT_INPUT]: layoutEntry } } } };
+        }
+      },
     },
 
     async buildStart() {

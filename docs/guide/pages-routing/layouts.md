@@ -123,8 +123,8 @@ const { auth } = useShared();
 
 ```tsx [Solid]
 // pages/layout.tsx
+import type { JSX } from '@solidjs/web';
 import { useShared, Link } from '@void/solid';
-import type { JSX } from 'solid-js';
 
 export default function Layout(props: { children: JSX.Element }) {
   const shared = useShared();

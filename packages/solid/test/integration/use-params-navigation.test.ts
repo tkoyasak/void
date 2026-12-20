@@ -1,8 +1,8 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import solid from '@solidjs/vite-plugin';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import solid from 'vite-plugin-solid';
 import { expect, it } from 'vite-plus/test';
 import { createPackageFixtureDir } from '../../../../test/integration-helpers.ts';
 import { pagesPlugin } from '../../src/plugin-pages.ts';
@@ -32,12 +32,10 @@ export default function Layout(props) {
   const [observed, setObserved] = createSignal([]);
   const [refreshes, setRefreshes] = createSignal(0);
   const [statusRuns, setStatusRuns] = createSignal([]);
-  createEffect(() => {
-    const slug = params.slug;
+  createEffect(() => params.slug, (slug) => {
     setObserved(values => [...values, slug ?? null]);
   });
-  createEffect(() => {
-    const { current, active, pending } = status();
+  createEffect(status, ({ current, active, pending }) => {
     setStatusRuns(runs => [...runs, [current, active, pending].map(Number).join("")]);
   });
   return <div>

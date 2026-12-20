@@ -784,7 +784,7 @@ void [url, known, typo, nested];
       await typecheck(root, 'generated', ['check-solid-link.ts'], {
         ...tsSources,
         jsx: 'preserve',
-        jsxImportSource: 'solid-js',
+        jsxImportSource: '@solidjs/web',
       }),
     ).toEqual({ output: '', status: 0 });
   });

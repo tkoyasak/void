@@ -1,15 +1,20 @@
-import { createComponent, createRoot } from 'solid-js';
+import { children, createComponent, createEffect, createRoot, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { VoidRouter } from 'void/pages-client';
 import { RouterContext } from '../../src/runtime/context.ts';
 import { useForm as typedUseForm } from '../../src/runtime/use-form.ts';
 import { useIslandForm } from '../../src/runtime/use-island-form.ts';
 
-// Client memos must react to edits; Solid's server runtime evaluates them only once.
-vi.mock('solid-js', () => vi.importActual<typeof import('solid-js')>('solid-js/dist/solid.js'));
-vi.mock('solid-js/store', () =>
-  vi.importActual<typeof import('solid-js/store')>('solid-js/store/dist/store.js'),
-);
+// Client memos must react to edits; Solid's server runtime evaluates them only once. The
+// package exports only pick a build by condition, so load the browser builds by file.
+vi.mock('solid-js', async () => {
+  const { createRequire } = await import('node:module');
+  return import(
+    createRequire(import.meta.url)
+      .resolve('solid-js/package.json')
+      .replace(/package\.json$/, 'dist/solid.js')
+  ) as Promise<typeof import('solid-js')>;
+});
 
 type TestForm = {
   readonly data: Record<string, unknown>;
@@ -78,13 +83,19 @@ function mountOverlappingForm(options?: { resetOnSuccess?: boolean }) {
   let form!: TestForm;
   createRoot((dispose) => {
     disposers.push(dispose);
-    createComponent(RouterContext.Provider, {
-      value: router,
-      get children() {
-        form = useForm('/notes?create', { title: '' }, options);
-        return null;
-      },
-    });
+    // Observe the children the way a render does, so the provider runs them and effects fire.
+    createEffect(
+      children(() =>
+        createComponent(RouterContext, {
+          value: router,
+          get children() {
+            form = useForm('/notes?create', { title: '' }, options);
+            return null;
+          },
+        }),
+      ),
+      () => {},
+    );
   });
   return { form, visits, sent };
 }
@@ -97,10 +108,12 @@ describe('useForm overlapping submits', () => {
 
     visits[0].reject(new DOMException('Navigation aborted', 'AbortError'));
     await first;
+    flush();
     expect(form.pending).toBe(true);
 
     visits[1].resolve({});
     await second;
+    flush();
     expect(form.pending).toBe(false);
     expect(form.wasSuccessful).toBe(true);
   });
@@ -112,11 +125,13 @@ describe('useForm overlapping submits', () => {
 
     visits[0].resolve({ errors: { title: 'Stale' } });
     await first;
+    flush();
     expect(form.pending).toBe(true);
     expect(form.errors).toEqual({});
 
     visits[1].resolve({ errors: { title: 'Invalid' } });
     await second;
+    flush();
     expect(form.pending).toBe(false);
     expect(form.errors).toEqual({ title: 'Invalid' });
   });
@@ -132,10 +147,12 @@ describe('useForm overlapping submits', () => {
     visits[0].resolve({});
     await first;
 
+    flush();
     expect(form.wasSuccessful).toBe(false);
     expect(form.errors).toEqual({ title: 'Invalid' });
     // The older success did not save its values as the new defaults.
     form.reset();
+    flush();
     expect(form.data.title).toBe('');
   });
 
@@ -146,10 +163,12 @@ describe('useForm overlapping submits', () => {
 
     visits[0].reject(new Error('Older failure'));
     await expect(first).rejects.toThrow('Older failure');
+    flush();
     expect(form.pending).toBe(true);
 
     visits[1].resolve({});
     await second;
+    flush();
     expect(form.pending).toBe(false);
   });
 });
@@ -178,11 +197,13 @@ describe('useIslandForm overlapping submits', () => {
 
     responses[0].resolve(validationResponse({ title: 'Stale' }));
     await first;
+    flush();
     expect(form.pending).toBe(true);
     expect(form.errors).toEqual({});
 
     responses[1].resolve(validationResponse({ title: 'Invalid' }));
     await second;
+    flush();
     expect(form.pending).toBe(false);
     expect(form.errors).toEqual({ title: 'Invalid' });
   });
@@ -226,6 +247,7 @@ describe('useForm edits made during a submit', () => {
     expect(sent).toEqual([{ title: 'Sent' }]);
     expect(form.data.title).toBe('Typed while in flight');
     form.reset();
+    flush();
     expect(form.data).toEqual({ title: 'Sent' });
   });
 
@@ -238,8 +260,10 @@ describe('useForm edits made during a submit', () => {
     visits[0].resolve({});
     await submit;
 
+    flush();
     expect(form.data.title).toBe('Typed while in flight');
     form.reset();
+    flush();
     expect(form.data.title).toBe('');
   });
 
@@ -251,6 +275,7 @@ describe('useForm edits made during a submit', () => {
     visits[0].resolve({});
     await submit;
 
+    flush();
     expect(form.data.title).toBe('');
   });
 });
@@ -268,6 +293,7 @@ describe('useIslandForm edits made during a submit', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     expect(form.data.title).toBe('Typed while in flight');
     form.reset();
+    flush();
     expect(form.data.title).toBe('Sent');
   });
 });

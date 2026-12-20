@@ -25,13 +25,13 @@ export function pagesPlugin(pagesDir: string, options?: PagesPluginOptions): Plu
         return {
           optimizeDeps: {
             // Pre-include Solid entries discovered late via dynamic imports
-            include: ['solid-js', 'solid-js/web', 'solid-js/store'],
+            include: ['solid-js', '@solidjs/web'],
           },
           environments: {
             void_worker: {
               // The Worker renders with the same entries. Name them so it has them before its
               // first request.
-              optimizeDeps: { include: ['solid-js', 'solid-js/web', 'solid-js/store'] },
+              optimizeDeps: { include: ['solid-js', '@solidjs/web'] },
             },
           },
         };
@@ -62,10 +62,9 @@ export function pagesPlugin(pagesDir: string, options?: PagesPluginOptions): Plu
 
 function generateRendererModule(scan: PageScanResult, pagesDir: string): string {
   return `
-import { PageErrorBoundary } from "@void/solid/pages-boundary";
-import { renderToStringAsync, generateHydrationScript } from "solid-js/web";
+import { PagesApp } from "@void/solid/pages-app";
+import { renderToStream, generateHydrationScript } from "@solidjs/web";
 import { createComponent } from "solid-js";
-import { SharedContext, ErrorsContext, ParamsContext, RouterContext, NavigationContext } from "@void/solid";
 import { createSsrRouter, idleNavigationState } from "void/pages-client";
 import { renderPageDocument } from "void/pages-server";
 
@@ -78,49 +77,29 @@ export async function renderPage(pageObj, assetTags, requestUrl) {
     layoutIds.map(async (id) => (await components[id]()).default)
   );
 
+  const page = { component: PageComponent, id: pageObj.component };
+  const hasBoundaries = Object.keys(boundaryManifest.plans).length > 0;
   function ServerApp() {
-    return createComponent(SharedContext.Provider, {
-      value: pageObj.shared || {},
-      get children() {
-        return createComponent(ErrorsContext.Provider, {
-          value: pageObj.errors || {},
-          get children() {
-            return createComponent(RouterContext.Provider, {
-              value: createSsrRouter(pageObj.url || "/", pageObj.params || {}, requestUrl, pageObj.query),
-              get children() {
-                return createComponent(NavigationContext.Provider, {
-                  value: () => idleNavigationState(),
-                  get children() {
-                    return createComponent(ParamsContext.Provider, {
-                      value: pageObj.params || {},
-                      get children() {
-                        function renderSlot(index) {
-                          const content = () => {
-                            if (index < layoutComponents.length) {
-                              const child = renderSlot(index + 1);
-                              return createComponent(layoutComponents[index], { get children() { return child; } });
-                            }
-                            return createComponent(PageComponent, pageObj.props);
-                          };
-                          if (!Object.keys(boundaryManifest.plans).length) return content();
-                          return createComponent(PageErrorBoundary, { server: true, generation: 0, onFailure() {}, get children() { return content(); } });
-                        }
-                        // Matches the client's terminal boundary, which apps without _error need too.
-                        return createComponent(PageErrorBoundary, { server: true, generation: 0, onFailure() {}, get children() { return renderSlot(0); } });
-                      }
-                    });
-                  }
-                });
-              }
-            });
-          }
-        });
-      }
+    return createComponent(PagesApp, {
+      shared: pageObj.shared || {},
+      errors: pageObj.errors || {},
+      router: createSsrRouter(pageObj.url || "/", pageObj.params || {}, requestUrl, pageObj.query),
+      params: pageObj.params || {},
+      navigation: () => idleNavigationState(),
+      page: () => page,
+      pageProps: () => pageObj.props,
+      layouts: () => layoutComponents,
+      // Server boundaries rethrow; the client chooses the _error page to show.
+      boundaries: hasBoundaries ? () => [] : null,
+      generation: () => 0,
+      url: () => pageObj.url || "/",
+      onFailure() {},
+      server: true,
     });
   }
 
   // Use createComponent to match the client's hydration tree structure
-  const html = await renderToStringAsync(() => createComponent(ServerApp, {}), { nonce: assetTags.nonce });
+  const html = await renderToStream(() => createComponent(ServerApp, {}), { nonce: assetTags.nonce, manifest: {} });
   const renderedCss = (await assetTags.renderedCss?.()) ?? "";
   return renderPageDocument({
     page: pageObj,

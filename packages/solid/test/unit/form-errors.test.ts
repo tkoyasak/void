@@ -1,13 +1,18 @@
-import { createComponent, createRoot, createSignal } from 'solid-js';
+import { children, createComponent, createEffect, createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { ErrorsContext } from '../../src/runtime/context.ts';
 import { useForm as typedUseForm } from '../../src/runtime/use-form.ts';
 
-// Client memos must react to edits; Solid's server runtime evaluates them only once.
-vi.mock('solid-js', () => vi.importActual<typeof import('solid-js')>('solid-js/dist/solid.js'));
-vi.mock('solid-js/store', () =>
-  vi.importActual<typeof import('solid-js/store')>('solid-js/store/dist/store.js'),
-);
+// Client memos must react to edits; Solid's server runtime evaluates them only once. The
+// package exports only pick a build by condition, so load the browser builds by file.
+vi.mock('solid-js', async () => {
+  const { createRequire } = await import('node:module');
+  return import(
+    createRequire(import.meta.url)
+      .resolve('solid-js/package.json')
+      .replace(/package\.json$/, 'dist/solid.js')
+  ) as Promise<typeof import('solid-js')>;
+});
 
 type TestForm = {
   data: Readonly<Record<string, unknown>>;
@@ -28,13 +33,19 @@ function createForm(
   const [serverErrors, setServerErrors] = createSignal(server);
   let form!: TestForm;
   const dispose = createRoot((dispose) => {
-    createComponent(ErrorsContext.Provider, {
-      value: serverErrors,
-      get children() {
-        form = useForm('/test', defaults);
-        return null;
-      },
-    });
+    // Observe the children the way a render does, so the provider runs them and effects fire.
+    createEffect(
+      children(() =>
+        createComponent(ErrorsContext, {
+          value: serverErrors,
+          get children() {
+            form = useForm('/test', defaults);
+            return null;
+          },
+        }),
+      ),
+      () => {},
+    );
     return dispose;
   });
   return { form, setServerErrors, dispose };
@@ -45,6 +56,7 @@ describe('useForm router errors', () => {
     const { form, dispose } = createForm();
     try {
       form.setError('name', 'Client error');
+      flush();
       expect(form.errors).toEqual({ email: 'Invalid email', name: 'Client error' });
     } finally {
       dispose();
@@ -55,12 +67,15 @@ describe('useForm router errors', () => {
     const { form, dispose } = createForm();
     try {
       form.setData('email', 'valid@example.com');
+      flush();
       expect(form.errors).toEqual({ name: 'Required' });
       form.setError('email', 'Client error');
       form.clearErrors('name');
       form.setData('email', 'other@example.com');
+      flush();
       expect(form.errors).toEqual({});
       form.clearErrors();
+      flush();
       expect(form.errors).toEqual({});
     } finally {
       dispose();
@@ -83,6 +98,7 @@ describe('useForm router errors', () => {
     );
     try {
       form.setData('profile', { name: 'Alex', email: '' });
+      flush();
       expect(form.errors).toEqual({
         'profile.email': 'Required email',
         'contacts.0.email': 'First email',
@@ -91,6 +107,7 @@ describe('useForm router errors', () => {
       });
 
       form.setData('contacts', [{ email: '' }, { email: 'alex@example.com' }]);
+      flush();
       expect(form.errors).toEqual({
         'profile.email': 'Required email',
         'contacts.0.email': 'First email',
@@ -98,9 +115,11 @@ describe('useForm router errors', () => {
       });
 
       form.clearErrors('profile');
+      flush();
       expect(form.errors).toEqual({ 'contacts.0.email': 'First email', name: 'Unrelated' });
 
       form.setError('profile.name', 'Required name');
+      flush();
       expect(form.errors).toEqual({
         'profile.name': 'Required name',
         'contacts.0.email': 'First email',
@@ -108,9 +127,11 @@ describe('useForm router errors', () => {
       });
 
       form.clearErrors('contacts');
+      flush();
       expect(form.errors).toEqual({ 'profile.name': 'Required name', name: 'Unrelated' });
 
       form.clearErrors();
+      flush();
       expect(form.errors).toEqual({});
     } finally {
       dispose();
@@ -121,8 +142,10 @@ describe('useForm router errors', () => {
     const { form, setServerErrors, dispose } = createForm();
     try {
       form.clearErrors();
+      flush();
       expect(form.errors).toEqual({});
       setServerErrors({ email: 'New email error', name: 'New name error' });
+      flush();
       expect(form.errors).toEqual({ email: 'New email error', name: 'New name error' });
     } finally {
       dispose();
@@ -141,6 +164,7 @@ it('keeps an untouched row error when clearing its parent array error', () => {
   );
   try {
     form.setData('contacts', [{ email: 'fixed@example.com' }, { email: '' }]);
+    flush();
     expect(form.errors).toEqual({ 'contacts.1.email': 'Second email required' });
   } finally {
     dispose();
@@ -151,6 +175,7 @@ it('clears an array count error after adding an undefined entry', () => {
   const { form, dispose } = createForm({ contacts: 'Add a second row' }, { contacts: [undefined] });
   try {
     form.setData('contacts', [undefined, undefined]);
+    flush();
     expect(form.data.contacts).toEqual([undefined, undefined]);
     expect(form.errors).toEqual({});
   } finally {
@@ -158,15 +183,16 @@ it('clears an array count error after adding an undefined entry', () => {
   }
 });
 
-it('keeps a nested error for an optional key preserved by the store merge', () => {
+it('clears a nested error when the new object drops its key', () => {
   const { form, dispose } = createForm(
     { 'profile.nickname': 'Nickname unavailable' },
     { profile: { name: '', nickname: 'Reserved name' } },
   );
   try {
     form.setData('profile', { name: 'Alex' });
-    expect(form.data.profile).toEqual({ name: 'Alex', nickname: 'Reserved name' });
-    expect(form.errors).toEqual({ 'profile.nickname': 'Nickname unavailable' });
+    flush();
+    expect(form.data.profile).toEqual({ name: 'Alex' });
+    expect(form.errors).toEqual({});
   } finally {
     dispose();
   }

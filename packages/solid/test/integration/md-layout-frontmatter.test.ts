@@ -3,8 +3,8 @@
 /// <reference path="../../../md/src/env.d.ts" />
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import solid from '@solidjs/vite-plugin';
 import { createServer } from 'vite';
-import solid from 'vite-plugin-solid';
 import { expect, it } from 'vite-plus/test';
 import { waitForIslandsHydrated } from '../../../../test/browser-helpers.ts';
 import { createPackageFixtureDir } from '../../../../test/integration-helpers.ts';

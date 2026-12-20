@@ -10,13 +10,13 @@ const links = Object.entries(PROBE_LINKS)
 defineRouterPageContract({
   playground: 'playground/solid-pages',
   extension: 'tsx',
-  probe: `import { onMount } from 'solid-js';
+  probe: `import { onSettled } from 'solid-js';
 import { Link, useNavigation, useRouter } from '@void/solid';
 
 export default function RouterProbe() {
   const router = useRouter();
   const navigation = useNavigation();
-  onMount(() => {
+  onSettled(() => {
     (window as Window & { __routerProbeReady?: boolean }).__routerProbeReady = true;
   });
   return (

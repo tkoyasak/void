@@ -1,10 +1,10 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import solid from '@solidjs/vite-plugin';
 import { chromium } from 'playwright';
 import type { Browser } from 'playwright';
 import { preview } from 'vite';
 import type { PreviewServer } from 'vite';
-import solid from 'vite-plugin-solid';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { collectBrowserDiagnostics } from '../../../../test/browser-helpers.ts';
 import { createPackageFixtureDir } from '../../../../test/integration-helpers.ts';
@@ -39,16 +39,16 @@ const capture = `window.__ssrCounters = Object.fromEntries(
 const files = {
   'components/Counter.tsx': counter,
   'components/AsyncCounter.tsx': `
-import { createResource, Suspense } from 'solid-js';
+import { createMemo, Loading } from 'solid-js';
 import Counter from './Counter';
 export default function AsyncCounter() {
-  const [name] = createResource(async () => {
+  const name = createMemo(async () => {
     await new Promise(resolve => setTimeout(resolve, 10));
     return 'async';
   });
-  return <Suspense fallback={<p>Loading</p>}>
+  return <Loading fallback={<p>Loading</p>}>
     <Counter name={name()} initial={50} />
-  </Suspense>;
+  </Loading>;
 }`,
   'pages/layout.island.tsx': `
 import Counter from '../components/Counter' with { island: 'load' };
